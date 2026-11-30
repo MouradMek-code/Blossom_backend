@@ -61,9 +61,12 @@ def like_profile(
 
         db.add(conversation)
         db.commit()
+        db.refresh(conversation)
+        # The apps' "Send a message" opens this chat straight away.
         return {
             "liked": True,
-            "matched": True
+            "matched": True,
+            "conversation_id": conversation.id
         }
 
     return {
