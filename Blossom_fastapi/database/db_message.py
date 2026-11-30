@@ -106,6 +106,7 @@ def send_message(
     content: str,
     date_spot_id: int = None,
     image: tuple = None,
+    reply_to_id: int = None,
 ):
     # Date spot invites come through here too, so they obey exactly the same
     # rules as typed messages: access, blocks, and who may write first.
@@ -137,6 +138,15 @@ def send_message(
                 detail="In a match between a man and a woman, the woman has to send the first message"
             )
 
+    # A reply only to a message of this same conversation; anything else is
+    # sent as a plain message.
+    if reply_to_id is not None:
+        answered = db.query(DbMessage.id).filter(
+            DbMessage.id == reply_to_id, DbMessage.conversation_id == conversation_id
+        ).first()
+        if not answered:
+            reply_to_id = None
+
     message = DbMessage(
         conversation_id=conversation_id,
         sender_profile_id=profile_id,
@@ -144,6 +154,7 @@ def send_message(
         date_spot_id=date_spot_id,
         image_url=image[0] if image else None,
         image_public_id=image[1] if image else None,
+        reply_to_id=reply_to_id,
     )
 
     db.add(message)
@@ -155,6 +166,31 @@ def send_message(
     db.commit()
     db.refresh(message)
 
+    return message
+
+
+# What a message can get as a reaction (double tap = the heart).
+REACTIONS = ("❤️", "😂", "😮", "😢", "👍")
+
+
+def set_reaction(db: Session, message_id: int, profile_id: int, emoji):
+    """The recipient reacts to a message (one emoji; None takes it back)."""
+    message = db.query(DbMessage).filter(DbMessage.id == message_id).first()
+    if not message:
+        raise HTTPException(status_code=404, detail="Message not found")
+    conversation = get_conversation_for_profile(db, message.conversation_id, profile_id)
+    if not conversation:
+        raise HTTPException(status_code=403, detail="You don't have access to this conversation")
+    if message.sender_profile_id == profile_id:
+        raise HTTPException(status_code=400, detail="You can react to their messages, not yours")
+    if db_block.is_blocked_either_direction(db, profile_id, message.sender_profile_id):
+        raise HTTPException(status_code=403, detail="You can't message a blocked profile")
+    if emoji is not None and emoji not in REACTIONS:
+        raise HTTPException(status_code=400, detail="Unknown reaction")
+    message.reaction = emoji
+    db.commit()
+    db.refresh(message)
+    touch_active(db, profile_id)
     return message
 
 def get_my_conversations(

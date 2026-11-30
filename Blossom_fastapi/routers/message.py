@@ -4,7 +4,7 @@ from database.models import  DbProfile,DbProfilePhoto
 from auth.oauth2 import get_current_user
 from database import db_post,db_message,db_push
 from database.database import get_db
-from routers.schemas import PostDisplay, PostBase, MessageCreate,ProfilePhotoBase, UserAuth,ProfilePhotoDisplay,ConversationDisplay,MessageDisplay,ChatLive
+from routers.schemas import PostDisplay, PostBase, MessageCreate,ProfilePhotoBase, UserAuth,ProfilePhotoDisplay,ConversationDisplay,MessageDisplay,ChatLive,ReactionRequest
 import cloudinary
 import cloudinary.uploader
 import os
@@ -176,8 +176,20 @@ def send(
         db,
         conversation_id,
         db_profile_instance.id,
-        request.content
+        request.content,
+        reply_to_id=request.reply_to_id,
     )
     # Only reached if the message was accepted (access, blocks, who writes first).
     db_push.notify_new_message(db, background_tasks, conversation_id, db_profile_instance.id)
     return message
+
+
+@router.post("/{message_id}/reaction", response_model=MessageDisplay)
+def react(
+    message_id: int,
+    request: ReactionRequest,
+    db: Session = Depends(get_db),
+    user: UserAuth = Depends(get_current_user),
+):
+    """❤️ (or another emoji) on the other person's message; None removes it."""
+    return db_message.set_reaction(db, message_id, _my_profile_id(db, user), request.emoji)

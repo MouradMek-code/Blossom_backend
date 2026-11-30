@@ -348,6 +348,12 @@ class DbMessage(Base):
     image_url = Column(String, nullable=True)
     image_public_id = Column(String(255), nullable=True)
 
+    # A reply: the message (same conversation) this one answers, shown as a
+    # quote above it. Older app versions just show the text.
+    reply_to_id = Column(Integer, nullable=True)
+    # The recipient's reaction to this message - one emoji, or None.
+    reaction = Column(String(16), nullable=True)
+
     # Whether the recipient has opened the conversation since this arrived.
     # Chats are 1:1, so "recipient" is simply the participant who didn't send
     # it. Drives the unread badges on Messages.

@@ -391,6 +391,13 @@ class MatchDisplay(BaseModel):
 
 class MessageCreate(BaseModel):
     content: str
+    # Answering one message of the conversation (shown as a quote).
+    reply_to_id: Optional[int] = None
+
+
+class ReactionRequest(BaseModel):
+    """A reaction to the other person's message; None takes it back."""
+    emoji: Optional[str] = None
 
 class OfferPublic(BaseModel):
     """A venue's promotion for couples, as anyone sees it on a date spot."""
@@ -447,6 +454,9 @@ class MessageDisplay(BaseModel):
     # Whether the other person has opened the chat since it arrived: "Seen"
     # under your last message.
     is_read: bool = False
+    # The message this one answers, and the recipient's reaction (an emoji).
+    reply_to_id: Optional[int] = None
+    reaction: Optional[str] = None
 
     class Config:
         orm_mode = True

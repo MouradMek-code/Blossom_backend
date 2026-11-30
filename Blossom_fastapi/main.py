@@ -6,7 +6,7 @@ from database import models
 from database.database import engine
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
-from routers import user, post,comment,profile,profile_language,profile_learning_language,likes,match,message,block,report,date_spot,geo,push,analytics,offers,partners,friend_profiles,events,verification,feedback
+from routers import user, post,comment,profile,profile_language,profile_learning_language,likes,match,message,block,report,date_spot,geo,push,analytics,offers,partners,friend_profiles,events,verification,feedback,app_version
 from auth import authentication
 
 app = FastAPI()
@@ -32,6 +32,7 @@ app.include_router(friend_profiles.router)
 app.include_router(events.router)
 app.include_router(verification.router)
 app.include_router(feedback.router)
+app.include_router(app_version.router)
 @app.api_route("/health", methods=["GET", "HEAD"])
 async def health():
     return {"status": "ok"}
@@ -176,6 +177,9 @@ with engine.begin() as connection:
     connection.execute(text("ALTER TABLE conversation ADD COLUMN IF NOT EXISTS profile1_typing_at TIMESTAMP"))
     connection.execute(text("ALTER TABLE conversation ADD COLUMN IF NOT EXISTS profile2_typing_at TIMESTAMP"))
     connection.execute(text("ALTER TABLE profiles ADD COLUMN IF NOT EXISTS last_active_at TIMESTAMP"))
+    # Chat replies and reactions.
+    connection.execute(text("ALTER TABLE message ADD COLUMN IF NOT EXISTS reply_to_id INTEGER"))
+    connection.execute(text("ALTER TABLE message ADD COLUMN IF NOT EXISTS reaction VARCHAR(16)"))
     # Profiles an admin made for a friend, waiting for the friend to confirm.
     for column in (
         "created_by INTEGER",
